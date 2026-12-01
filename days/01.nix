@@ -19,7 +19,7 @@ let
         |> map (first * parseInt * unwrap)
         |> fold 1 (acc: el: acc * el);
 
-    part1 = sortedCounts (last * (v: -v)) |> threeValues;
+    part1 = sortedCounts (last * neg) |> threeValues;
     part2 = sortedCounts (last) |> threeValues;
 in
 {

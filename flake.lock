@@ -24,11 +24,11 @@
     },
     "rstd": {
       "locked": {
-        "lastModified": 1796058835,
-        "narHash": "sha256-klHBhH061x5hk+3Woyrll9YTYA72cdDxXDp8nY1l79Q=",
+        "lastModified": 1796103948,
+        "narHash": "sha256-XkklafLUt4r8w/yUnSpOkW9bh5uIonvgRo9HJIW7rxg=",
         "owner": "tkr-sh",
         "repo": "rstd",
-        "rev": "d36f47bfd9b1f4e2ea9c81a1b481d973dcc7fc7e",
+        "rev": "efa2d0b3a45f21858fcf6a21ede2184883a1e193",
         "type": "github"
       },
       "original": {
