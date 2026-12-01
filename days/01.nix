@@ -1,27 +1,31 @@
 { input, rstd }:
 with rstd.prelude;
 let
-    l = input |> lines |> map (e: e |> parseInt |> unwrap);
-    s =
-        l
+    ids = input |> lines |> map (e: e |> parseInt |> unwrap);
+
+    sortedCounts =
+        sortFn:
+        ids
         |> counts
         |> iter
-        |> sortByKey (a: -(a |> last));
-    z =
-        l
-        |> counts
-        |> iter
-        |> sortByKey (a: (a |> last));
-    toInt =
-        s:
-        s
-        |> unwrap
-        |> first
-        |> parseInt
-        |> unwrap;
+        |> sortByKey sortFn;
+
+    threeValues =
+        values:
+        values
+        |> slice 0 3
+        |> map (
+            e:
+            e
+            |> first
+            |> parseInt
+            |> unwrap
+        )
+        |> fold 1 (acc: el: acc * el);
+
+    part1 = sortedCounts (v: v |> last |> (v: -v)) |> threeValues;
+    part2 = sortedCounts (last) |> threeValues;
 in
 {
-    first = (s |> get 0 |> toInt) * (s |> get 1 |> toInt) * (s |> get 2 |> toInt);
-
-    second = (z |> get 0 |> toInt) * (z |> get 1 |> toInt) * (z |> get 2 |> toInt);
+    inherit part1 part2;
 }
