@@ -99,7 +99,7 @@
                 day:
                 {
                     s = "/home/dev/.ssh/aoc-cookie";
-                    year = 2025;
+                    year = 2026;
                     day = day;
                     input-file = "inputs/${lib.fixedWidthNumber 2 day}/long.txt";
                     puzzle-file = "puzzles/${lib.fixedWidthNumber 2 day}.md";
