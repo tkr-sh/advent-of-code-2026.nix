@@ -1,7 +1,9 @@
 { input, rstd }:
 with rstd.prelude;
 let
-    ids = input |> lines |> map (e: e |> parseInt |> unwrap);
+    inherit (rstd.prelude) __mul;
+
+    ids = input |> lines |> map (parseInt * unwrap);
 
     sortedCounts =
         sortFn:
@@ -14,16 +16,10 @@ let
         values:
         values
         |> slice 0 3
-        |> map (
-            e:
-            e
-            |> first
-            |> parseInt
-            |> unwrap
-        )
+        |> map (first * parseInt * unwrap)
         |> fold 1 (acc: el: acc * el);
 
-    part1 = sortedCounts (v: v |> last |> (v: -v)) |> threeValues;
+    part1 = sortedCounts (last * (v: -v)) |> threeValues;
     part2 = sortedCounts (last) |> threeValues;
 in
 {
