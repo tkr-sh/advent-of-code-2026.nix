@@ -7,7 +7,6 @@ let
 
     part1 =
         input
-        |> slice 0 ((input |> len) - 1)
         |> chars
         |> fold 0 (
             acc: el:
@@ -22,10 +21,9 @@ let
         );
 
     part2 =
-        ((input |> len) - 1) * 6
+        (input |> len) * 6
         - (
             input
-            |> slice 0 ((input |> len) - 1)
             |> chars
             |> unique
             |> len

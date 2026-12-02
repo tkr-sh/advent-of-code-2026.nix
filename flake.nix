@@ -31,14 +31,14 @@
                         {
                             name = official;
                             value = import ./days/${file} {
-                                input = builtins.readFile (basePath + "/long.txt");
+                                input = builtins.readFile (basePath + "/long.txt") |> rstd.lib.str.trim;
                                 rstd = rstd.lib;
                             };
                         }
                         {
                             name = test;
                             value = import ./days/${file} {
-                                input = builtins.readFile (basePath + "/short.txt");
+                                input = builtins.readFile (basePath + "/short.txt") |> rstd.lib.str.trim;
                                 rstd = rstd.lib;
                             };
                         }
