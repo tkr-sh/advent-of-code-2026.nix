@@ -3,34 +3,22 @@ with rstd.prelude;
 let
     inherit (rstd.prelude) __mul __sub;
 
+    chs = input |> chars;
+
     pat = "roygbv" |> repeat 2;
+    distance =
+        ch1: ch2:
+        pat
+        |> skip (pat |> -position ch1 |> add 1)
+        |> -position ch2
+        |> add 1;
 
     part1 =
-        input
-        |> chars
-        |>
-            fold
-                {
-                    ch = "r";
-                    pos = 0;
-                }
-                (
-                    acc: el: {
-                        ch = el;
-                        pos =
-                            acc.pos
-                            + (
-                                pat
-                                |> skip (pat |> -position acc.ch |> add 1)
-                                |> -position el
-                                |> add 1
-                            );
-                    }
-                )
-        |> (x: x.pos);
+        chs
+        |> windows 2
+        |> fold (distance "r" (first chs)) (acc: el: acc + (distance (first el) (last el)));
 
-    /*nixfmt:disable*/
-    part2 = (input |> len) * 6 - (input |> chars |> unique |> len);
+    part2 = (chs |> len) * 6 - (chs |> unique |> len);
 in
 {
     inherit part1 part2;
