@@ -3,13 +3,7 @@ with rstd.prelude;
 let
     inherit (rstd.prelude) __mul __sub;
 
-    chainAfter =
-        currentCh: startCh:
-        "roygbv"
-        |> repeat 2
-        |> chars
-        |> skip (("roygbv" |> -position startCh) + 1)
-        |> -position (ch: ch == currentCh);
+    pat = "roygbv";
 
     part1 =
         input
@@ -23,9 +17,18 @@ let
                 (
                     acc: el: {
                         ch = el;
-                        pos = acc.pos + (chainAfter el acc.ch) + 1;
+                        pos =
+                            acc.pos
+                            + (
+                                pat
+                                |> repeat 2
+                                |> skip ((pat |> -position acc.ch) + 1)
+                                |> -position el
+                            )
+                            + 1;
                     }
-                );
+                )
+        |> (x: x.pos);
 
     part2 =
         (input |> len) * 6

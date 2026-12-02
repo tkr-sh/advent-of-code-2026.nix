@@ -15,7 +15,7 @@ let
     threeValues =
         values:
         values
-        |> slice 0 3
+        |> take 3
         |> map (first * -parseInt)
         |> fold 1 (acc: el: acc * el);
 
