@@ -22,7 +22,13 @@ let
             + 1
             |> dbg
         );
-    part2 = input;
+
+    part2 =
+        input
+        |> slice 0 ((input |> len) - 1)
+        |> chars
+        |> map (c: 6)
+        |> sum - 5;
 in
 {
     inherit part1 part2;
