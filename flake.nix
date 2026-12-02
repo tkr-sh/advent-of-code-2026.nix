@@ -143,6 +143,7 @@
                             type = "app";
                             program = "${pkgs.writeShellScript "new" ''
                                 cp ${./template.nix} days/${nextDayString}.nix
+                                chmod +w days/${nextDayString}.nix
                                 mkdir -p inputs/${nextDayString} puzzles
                                 aoc download -m ${genFlags nextDay}
                                 SHORT="$(sed -n '1,/^```/d;/^```/q;p' puzzles/${nextDayString}.md)"

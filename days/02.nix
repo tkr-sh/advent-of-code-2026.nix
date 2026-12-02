@@ -3,22 +3,29 @@ with rstd.prelude;
 let
     inherit (rstd.prelude) __mul __sub;
 
-    chain = "roygbv" |> repeat 9999;
+    chainAfter =
+        currentCh: startCh:
+        "roygbv"
+        |> repeat 2
+        |> chars
+        |> skip (("roygbv" |> -position startCh) + 1)
+        |> -position (ch: ch == currentCh);
 
     part1 =
         input
         |> chars
-        |> fold 0 (
-            acc: el:
-            acc
-            + (
-                chain
-                |> chars
-                |> slice (acc + 1) (chain |> len)
-                |> -position (c: c == el)
-            )
-            + 1
-        );
+        |>
+            fold
+                {
+                    ch = "r";
+                    pos = 0;
+                }
+                (
+                    acc: el: {
+                        ch = el;
+                        pos = acc.pos + (chainAfter el acc.ch) + 1;
+                    }
+                );
 
     part2 =
         (input |> len) * 6
