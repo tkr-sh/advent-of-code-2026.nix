@@ -16,9 +16,21 @@ let
     part1 =
         chs
         |> windows 2
-        |> fold (distance "r" (first chs)) (acc: el: acc + (distance (first el) (last el)));
+        |> map (el: distance (first el) (last el))
+        |> sum
+        |> add (distance "r" (first chs));
 
-    part2 = (chs |> len) * 6 - (chs |> unique |> len);
+    part2 =
+        (chs |> len) * 6
+        - (
+            "rvbgyo"
+            |> chars
+            |> filter (c: chs |> contains c)
+            |> windows 2
+            |> map (el: distance (last el) (first el))
+            |> sum
+            |> max 1
+        );
 in
 {
     inherit part1 part2;
