@@ -9,7 +9,6 @@ let
         input
         |> slice 0 ((input |> len) - 1)
         |> chars
-        |> dbg
         |> fold 0 (
             acc: el:
             acc
@@ -20,15 +19,17 @@ let
                 |> -position (c: c == el)
             )
             + 1
-            |> dbg
         );
 
     part2 =
-        input
-        |> slice 0 ((input |> len) - 1)
-        |> chars
-        |> map (c: 6)
-        |> sum - 5;
+        ((input |> len) - 1) * 6
+        - (
+            input
+            |> slice 0 ((input |> len) - 1)
+            |> chars
+            |> unique
+            |> len
+        );
 in
 {
     inherit part1 part2;
