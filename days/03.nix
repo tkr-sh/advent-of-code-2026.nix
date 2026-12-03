@@ -6,8 +6,8 @@ let
     lns = input |> lines;
     size = lns |> len;
 
-    inBounds = i: j: i >= 0 && j >= 0 && i < size && j < size;
-    isSharp = i: j: inBounds i j && (lns |> -get i |> -get j) == "#";
+    inBounds = y: x: y >= 0 && x >= 0 && y < size && x < size;
+    isSharp = y: x: inBounds y x && (lns |> -get y |> -get x) == "#";
 
     sharps =
         lns
