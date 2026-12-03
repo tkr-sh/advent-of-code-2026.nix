@@ -4,108 +4,70 @@ let
     inherit (rstd.prelude) __mul __sub;
 
     lns = input |> lines;
-    part1 =
-        range 0 (lns |> len)
-        |> map (
-            idx:
-            range 0 ((lns |> len))
-            |> map (
-                jdx:
-                let
-                    char = lns |> -get idx |> -get jdx;
+    size = lns |> len;
 
-                in
-                if char == "#" then
-                    range 1 ((lns |> len) - (idx |> max jdx))
-                    |> map (
-                        x:
-                        (lns |> -get (idx + x) |> -get jdx) == "#"
-                        && (lns |> -get idx |> -get (jdx + x)) == "#"
-                        && (lns |> -get (idx + x) |> -get (jdx + x)) == "#"
-                        |> fromBool
+    inBounds = i: j: i >= 0 && j >= 0 && i < size && j < size;
+    isSharp = i: j: inBounds i j && (lns |> -get i |> -get j) == "#";
 
+    sharps =
+        lns
+        |> enumerate
+        |> flatMap (
+            unpack (
+                i: row:
+                row
+                |> chars
+                |> enumerate
+                |> filterMap (
+                    unpack (
+                        j: c:
+                        if c == "#" then
+                            Some {
+                                y = i;
+                                x = j;
+                            }
+                        else
+                            None
                     )
-
-                    |> sum
-                else
-                    0
+                )
             )
-            |> sum
+        );
+
+    part1 =
+        sharps
+        |> map (
+            s:
+            range 1 (size - max s.x s.y)
+            |> filter (d: isSharp (s.y + d) s.x && isSharp s.y (s.x + d) && isSharp (s.y + d) (s.x + d))
+            |> len
         )
         |> sum;
 
-    inLength =
-        maxLen: y: x:
-        x >= 0 && y >= 0 && y < maxLen && x < maxLen;
-
     part2 =
-        range 0 (lns |> len)
+        sharps
+        |> enumerate
         |> map (
-            idx:
-            range 0 ((lns |> len))
-            |> map (
-                jdx:
-                # Rotation
-                range 0 (
-                    lns
-                    |> len
-                    |> sub 1
-                    |> min (jdx + 1)
-                )
+            unpack (
+                i: a:
+                sharps
+                |> skip (i + 1)
                 |> map (
-                    rdx:
+                    b:
                     let
-                        char = lns |> -get idx |> -get jdx;
-                    in
-                    if char == "#" then
-                        range 1 ((lns |> len))
-                        |> map (
-                            x:
-                            let
-                                indexes = [
-                                    [
-                                        idx
-                                        jdx
-                                    ]
-                                    [
-                                        (idx + x - rdx)
-                                        (jdx - rdx)
-                                    ]
-                                    [
-                                        (idx + rdx)
-                                        (jdx + x - rdx)
-                                    ]
-                                    [
-                                        (idx + x)
-                                        (jdx + x - rdx * 2)
-                                    ]
-                                ];
-                            in
-                            if indexes |> all (x: inLength (lns |> len) (first x) (last x)) then
-                                if
-                                    (lns |> -get (idx + x - rdx) |> -get (jdx - rdx)) == "#"
-                                    && (lns |> -get (idx + rdx) |> -get (jdx + x - rdx)) == "#"
-                                    && (lns |> -get (idx + x) |> -get (jdx + x - rdx * 2)) == "#"
-                                then
-                                    indexes |> sort
-                                else
-                                    [ ]
-                            else
-                                [ ]
+                        r = {
+                            x = b.y - a.y;
+                            y = b.x - a.x;
 
-                        )
-                        |> filter (x: len x > 0)
-                    else
-                        [ ]
+                        };
+                    in
+                    fromBool (isSharp (a.y - r.y) (a.x + r.x) && isSharp (b.y - r.y) (b.x + r.x))
+                    + fromBool (isSharp (a.y + r.y) (a.x - r.x) && isSharp (b.y + r.y) (b.x - r.x))
                 )
-                |> flatten
+                |> sum
             )
-            |> flatten
         )
-        |> flatten
-        |> sort
-        |> unique
-        |> len;
+        |> sum
+        |> int.div 4;
 in
 {
     inherit part1 part2;
