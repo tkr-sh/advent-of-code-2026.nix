@@ -34,38 +34,9 @@ let
         )
         |> all (x: x != "X");
 
-    patternFits =
-        line: pattern:
-        pattern
-        |> repeat (len line) / (len pattern)
-        |> zip line
-        |> all (unpack (a: b: a == b || a == "?"));
-
-    part1 =
-        lns
-        |> map (
-            ln:
-            ln
-            |> chars
-            |> fold "" (
-                acc: chr:
-                if acc |> startsWith "x" then
-                    acc
-                else
-                    let
-                        pat = "${acc}${chr}";
-                    in
-                    if resolvePatterns ln pat then "x${pat}" else pat
-            )
-        )
-        |> map (p: p |> len |> sub 1)
-        |> sum;
-
-    part2 =
-        let
-            line = lns |> join "";
-        in
-        line
+    solveLine =
+        ln:
+        ln
         |> chars
         |> fold "" (
             acc: chr:
@@ -75,11 +46,14 @@ let
                 let
                     pat = "${acc}${chr}";
                 in
-                if resolvePatterns line pat then "x${pat}" else pat
+                if resolvePatterns ln pat then "x${pat}" else pat
         )
         |> len
         |> sub 1;
 
+    part1 = lns |> map solveLine |> sum;
+
+    part2 = solveLine (lns |> join "");
 in
 {
     inherit part1 part2;
