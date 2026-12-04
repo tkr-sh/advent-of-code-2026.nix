@@ -17,39 +17,34 @@ let
                 |> skip idx
                 |> chars
                 |> stepBy (len pattern)
-                |> fold (chr) (
+                |> tryFold (chr) (
                     acc: el:
                     (
                         if el == "?" then
-                            acc
-                        else if acc == "?" then
-                            el
-                        else if acc == el then
-                            el
+                            Some acc
+                        else if acc == "?" || acc == el then
+                            Some el
                         else
-                            "X"
+                            None
                     )
                 )
             )
         )
-        |> all (x: x != "X");
+        |> all isSome;
 
     solveLine =
         ln:
         ln
         |> chars
-        |> fold "" (
+        |> tryFold "" (
             acc: chr:
-            if acc |> startsWith "x" then
-                acc
-            else
-                let
-                    pat = "${acc}${chr}";
-                in
-                if resolvePatterns ln pat then "x${pat}" else pat
+            let
+                pat = "${acc}${chr}";
+            in
+            if resolvePatterns ln pat then Break pat else Continue pat
         )
-        |> len
-        |> sub 1;
+        |> intoValue
+        |> len;
 
     part1 = lns |> map solveLine |> sum;
 
