@@ -23,20 +23,18 @@
                     file:
                     let
                         dayNb = lib.removeSuffix ".nix" file;
-                        test = "test${dayNb}";
-                        official = "day${dayNb}";
                         basePath = ./inputs/${dayNb};
                     in
                     [
                         {
-                            name = official;
+                            name = "day${dayNb}";
                             value = import ./days/${file} {
                                 input = builtins.readFile (basePath + "/long.txt") |> rstd.lib.str.trim;
                                 rstd = rstd.lib;
                             };
                         }
                         {
-                            name = test;
+                            name = "test${dayNb}";
                             value = import ./days/${file} {
                                 input = builtins.readFile (basePath + "/short.txt") |> rstd.lib.str.trim;
                                 rstd = rstd.lib;
