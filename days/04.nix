@@ -17,16 +17,14 @@ let
                 |> skip idx
                 |> chars
                 |> stepBy (len pattern)
-                |> tryFold (chr) (
+                |> tryFold chr (
                     acc: el:
-                    (
-                        if el == "?" then
-                            Some acc
-                        else if acc == "?" || acc == el then
-                            Some el
-                        else
-                            None
-                    )
+                    if el == "?" then
+                        Some acc
+                    else if acc == "?" || acc == el then
+                        Some el
+                    else
+                        None
                 )
             )
         )

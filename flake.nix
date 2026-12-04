@@ -17,6 +17,7 @@
             forAllSystems = f: lib.genAttrs lib.systems.flakeExposed (s: f nixpkgs.legacyPackages.${s});
 
             dayFiles = lib.filter (n: lib.hasSuffix ".nix" n) (builtins.attrNames (builtins.readDir ./days));
+            lastDayString = lib.removeSuffix ".nix" (lib.last (lib.sort builtins.lessThan dayFiles));
 
             results = lib.listToAttrs (
                 lib.concatMap (
@@ -123,18 +124,40 @@
                 }) results)
                 // lib.listToAttrs (map (watchApp pkgs) dayFiles)
                 // {
+                    submit =
+                        let
+                            day = lib.toIntBase10 lastDayString;
+                            puzzle = builtins.readFile ./puzzles/${lastDayString}.md;
+                            part = if lib.hasInfix "\\--- Part Two ---" puzzle then 2 else 1;
+                            answer = results."day${lastDayString}"."part${toString part}";
+                            rightAnswer = "That's the right answer";
+                        in
+                        {
+                            type = "app";
+                            program = "${
+                                pkgs.writeShellApplication {
+                                    name = "submit";
+                                    runtimeInputs = [ pkgs.aoc-cli ];
+                                    text = ''
+                                        if output="$(aoc submit ${toString part} ${lib.escapeShellArg (toString answer)} --width 1000 ${genFlags day} 2>&1)"; then
+                                            printf '%s\n' "$output"
+                                        else
+                                            status=$?
+                                            printf '%s\n' "$output" >&2
+                                            exit "$status"
+                                        fi
+
+                                        if [[ ${toString part} -eq 1 && "$output" == *"${rightAnswer}"* ]]; then
+                                            aoc download --overwrite --puzzle-only ${genFlags day}
+                                        fi
+                                    '';
+                                }
+                            }/bin/submit";
+                        };
+
                     new =
                         let
-                            nextDay =
-                                lib.toIntBase10 (
-                                    lib.removeSuffix ".nix" (
-                                        builtins.toString (
-                                            lib.last (lib.sort builtins.lessThan (builtins.attrNames (builtins.readDir ./days)))
-                                        )
-                                    )
-                                )
-                                + 1;
-
+                            nextDay = lib.toIntBase10 (lastDayString) + 1;
                             nextDayString = lib.fixedWidthNumber 2 nextDay;
                         in
                         {
