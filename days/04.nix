@@ -9,14 +9,12 @@ let
         line: pattern:
         pattern
         |> chars
-        |> dbg
         |> enumerate
         |> map (
             unpack (
                 idx: chr:
                 line
                 |> skip idx
-                |> dbg
                 |> chars
                 |> stepBy (len pattern)
                 |> fold (chr) (
@@ -31,7 +29,6 @@ let
                         else
                             "X"
                     )
-                    |> dbg
                 )
             )
         )
@@ -56,14 +53,33 @@ let
                     acc
                 else
                     let
-                        pat = "${acc}${chr}" |> dbg;
+                        pat = "${acc}${chr}";
                     in
                     if resolvePatterns ln pat then "x${pat}" else pat
             )
         )
         |> map (p: p |> len |> sub 1)
         |> sum;
-    part2 = input;
+
+    part2 =
+        let
+            line = lns |> join "";
+        in
+        line
+        |> chars
+        |> fold "" (
+            acc: chr:
+            if acc |> startsWith "x" then
+                acc
+            else
+                let
+                    pat = "${acc}${chr}";
+                in
+                if resolvePatterns line pat then "x${pat}" else pat
+        )
+        |> len
+        |> sub 1;
+
 in
 {
     inherit part1 part2;
