@@ -7,20 +7,16 @@ let
 
     patLen =
         line:
-        line
-        |> len
-        |> times
+        range 1 (line |> len |> add 1)
         |> -find (
             step:
-            step
-            |> add 1
-            |> times
+            range 0 step
             |> all (
                 idx:
                 line
                 |> skip idx
                 |> chars
-                |> stepBy (step + 1)
+                |> stepBy step
                 |> unique
                 |> difference [ "?" ]
                 |> len
