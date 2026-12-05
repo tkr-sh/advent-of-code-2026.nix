@@ -93,7 +93,7 @@ let
             in
             recFn newTodo (cache |> extend valids |> unique);
 
-    part2 = recFn [ 0 ] [ ];
+    part2 = recFn [ 0 ] [ ] |> unique |> sum;
 in
 {
     inherit part1 part2;
