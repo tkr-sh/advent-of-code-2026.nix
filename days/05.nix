@@ -42,58 +42,31 @@ let
         else
             "${toString total}${toString e}" |> -parseInt;
 
+    recFn =
+        remainingDepth: todo: cache:
+        if (remainingDepth |> isSomeAnd (d: d == 0)) then
+            cache
+        else if todo |> isEmpty then
+            cache
+        else
+            let
+                valids = todo |> flatMap (t: ins |> map (x: compute t x) |> filter (x: x < 10000)) |> unique;
+                newTodo =
+                    valids
+                    |> filter (v: cache |> contains v |> not)
+                    |> unique
+                    |> dbg;
+            in
+            recFn (remainingDepth |> Option.map (x: x - 1) |> dbg) newTodo (cache |> extend valids |> unique);
+
     ins =
         input
         |> skip 1
         |> take (input |> len |> sub 2)
         |> split "] [";
 
-    part1 =
-        range 0 (len ins)
-        |> flatMap (
-            idx:
-            range 0 (len ins)
-            |> flatMap (
-                jdx:
-                range 0 (len ins)
-                |> map (
-                    hdx:
-                    [
-                        (ins |> -get idx)
-                        (ins |> -get jdx)
-                        (ins |> -get hdx)
-                    ]
-                    |> dbg
-                    |> fold 0 compute
-                )
-                |> dbg
-            )
-            |> dbg
-        )
-        |> unique
-        |> sum;
-
-    # recFn = do:
-    #     range 0 (len ins)
-    #     |> map ( e)
-    recFn =
-        todo: cache:
-        if todo |> isEmpty then
-            cache
-        else
-            let
-                t = todo |> first;
-                valids = ins |> map (x: compute t x) |> filter (x: x < 10000);
-                newTodo =
-                    todo
-                    |> skip 1
-                    |> extend (valids |> filter (v: cache |> contains v |> not))
-                    |> unique;
-                #|> dbg;
-            in
-            recFn newTodo (cache |> extend valids |> unique);
-
-    part2 = recFn [ 0 ] [ ] |> unique |> sum;
+    part1 = recFn (Some 3) [ 0 ] [ ] |> unique |> sum;
+    part2 = recFn None [ 0 ] [ ] |> unique |> sum;
 in
 {
     inherit part1 part2;
