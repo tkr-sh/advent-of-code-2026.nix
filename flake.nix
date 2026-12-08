@@ -172,7 +172,7 @@
                                 touch inputs/${nextDayString}/long.txt
                                 echo 'Created ${nextDayString}'
                                 git add ./days/${nextDayString}.nix ./inputs/${nextDayString} ./puzzles/${nextDayString}.md
-                                nix run .#watch${nextDayString}
+                                nix run .#watch${nextDayString} --show-trace
                             ''}";
                         };
                 }
