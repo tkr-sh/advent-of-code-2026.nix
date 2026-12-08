@@ -32,7 +32,23 @@ let
             );
 
     part1 = solve (start + length) (0) seed |> skip (start - 1) |> take length;
-    part2 = input;
+
+    charAt =
+        pos:
+        seed
+        |> get pos
+        |> unwrapOr (
+            let
+                addPos = pos - (seed |> len);
+                step = (1 + isqrt (1 + 8 * addPos)) / 2;
+                off = addPos - (step * (step - 1) / 2);
+                new = (2 * step - 2 - off) |> dbg;
+            in
+            charAt new
+        );
+
+    big = 100000000000000;
+    part2 = range 0 (length) |> map (i: charAt (start + big - 1 + i)) |> join "";
 in
 {
     inherit part1 part2;
