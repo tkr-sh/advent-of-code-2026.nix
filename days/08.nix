@@ -3,35 +3,10 @@ with rstd.prelude;
 let
     inherit (rstd.prelude) __mul __sub;
 
-    lns = input |> lines |> map (x: x |> split " ");
-    seed = lns |> first |> last;
-    start =
-        lns
-        |> -get 1
-        |> last
-        |> -parseInt;
-    length =
-        lns
-        |> -get 2
-        |> last
-        |> -parseInt;
-
-    solve =
-        total: step: str:
-        if str |> len |> ge total then
-            str
-        else
-            solve (total) (step + 1) (
-                "${str}${
-                    str
-                    |> skip (step - 1)
-                    |> take step
-                    |> rev
-                }"
-                |> dbg
-            );
-
-    part1 = solve (start + length) (0) seed |> skip (start - 1) |> take length;
+    lns = input |> lines |> map (splitWhitespace * last);
+    seed = lns |> first;
+    start = lns |> -get 1 |> -parseInt;
+    length = lns |> last |> -parseInt;
 
     charAt =
         pos:
@@ -42,13 +17,17 @@ let
                 addPos = pos - (seed |> len);
                 step = (1 + isqrt (1 + 8 * addPos)) / 2;
                 off = addPos - (step * (step - 1) / 2);
-                new = (2 * step - 2 - off) |> dbg;
+                new = (2 * step - 2 - off);
             in
             charAt new
         );
+    solve = start: range 0 length |> map (i: start - 1 + i |> charAt) |> concat;
 
     big = 100000000000000;
-    part2 = range 0 (length) |> map (i: charAt (start + big - 1 + i)) |> join "";
+
+    part1 = solve (start);
+    part2 = solve (start + big);
+
 in
 {
     inherit part1 part2;
