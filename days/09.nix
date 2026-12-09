@@ -212,7 +212,127 @@ let
     # part1 = (recSolve grid) |> map (e: e |> concat |> dbg);
     # part1 = availables (recSolve grid) 6 9;
     # |> dbg;
-    part2 = input;
+
+    possibleSolutions =
+        grid: y: x:
+        let
+            bl = blocked grid y x;
+        in
+        [
+            "left"
+            "right"
+            "top"
+            "bottom"
+        ]
+        |> filter (e: bl |> contains e |> not);
+
+    availableToChar =
+        av:
+        if
+            av == [
+                "left"
+                "right"
+            ]
+        then
+            "-"
+        else if
+            av == [
+                "left"
+                "top"
+            ]
+        then
+            "J"
+        else if
+            av == [
+                "left"
+                "bottom"
+            ]
+        then
+            "7"
+        else if
+            av == [
+                "right"
+                "top"
+            ]
+        then
+            "L"
+        else if
+            av == [
+                "right"
+                "bottom"
+            ]
+        then
+            "F"
+        else if
+            av == [
+                "top"
+                "bottom"
+            ]
+        then
+            "|"
+        else
+            "X";
+
+    setYx =
+        grid: y: x: c:
+        grid |> set y (grid |> -get y |> set x c);
+
+    dbgGrid =
+        grid:
+        grid
+        |> dbg
+        |> map (dbg)
+        |> take (grid |> len);
+
+    recSolveGuess =
+        grid:
+        let
+            maybePoint =
+                grid
+                |> dbgGrid
+                |> enumerate
+                |> findMap (
+                    unpack (
+                        y: line:
+                        let
+                            xch = line |> enumerate |> find (unpack (x: ch: ch == "."));
+                        in
+                        if xch |> isSome then
+                            Some {
+                                x = xch |> unwrap |> first;
+                                y = y;
+                            }
+                        else
+                            None
+
+                    )
+                );
+
+        in
+        if maybePoint |> isNone then
+            Some grid
+        else
+            let
+                point = maybePoint |> unwrap;
+                tries = possibleSolutions grid (point.y) (point.x) |> dbg;
+                mustBe = availables grid (point.y) (point.x);
+            in
+            if (tries |> len |> lt 2) && (mustBe |> len |> lt 3) then
+                None
+            else
+                tries
+                |> combinations 2
+                |> filter (comb: comb |> isSuperset mustBe)
+                |> map (lst: recSolveGuess (setYx grid point.y point.x (availableToChar lst)))
+                |> find (e: e |> isSome)
+                |> flatten;
+
+    part2 =
+        (recSolveGuess (recSolve grid))
+        |> unwrap
+        |> map (e: e |> dbg)
+        |> gridToScore;
+    # part2 = (recSolveGuess (recSolve grid)) |> unwrap |> map (e: e |> dbg);
 in
 {
     inherit part1 part2;
