@@ -21,101 +21,23 @@ let
                             let
                                 av = availables (grid) (y) (x);
                                 bl = blocked grid y x;
-                                availableChar =
+                                availableChar = 
                                     if av |> len |> eq 2 then
-                                        if
-                                            av == [
-                                                "left"
-                                                "right"
-                                            ]
-                                        then
-                                            Some "-"
-                                        else if
-                                            av == [
-                                                "left"
-                                                "top"
-                                            ]
-                                        then
-                                            Some "J"
-                                        else if
-                                            av == [
-                                                "left"
-                                                "bottom"
-                                            ]
-                                        then
-                                            Some "7"
-                                        else if
-                                            av == [
-                                                "right"
-                                                "top"
-                                            ]
-                                        then
-                                            Some "L"
-                                        else if
-                                            av == [
-                                                "right"
-                                                "bottom"
-                                            ]
-                                        then
-                                            Some "F"
-                                        else if
-                                            av == [
-                                                "top"
-                                                "bottom"
-                                            ]
-                                        then
-                                            Some "|"
-                                        else
-                                            None
+                                        availableToChar av
+                                    else
+                                        None;
+                                blockedChar = 
+                                    if bl |> len |> eq 2 then
+                                        blockedToChar bl
                                     else
                                         None;
                             in
-                            if availableChar |> isSome then
+                            (if availableChar |> isSome then
                                 availableChar |> unwrap
-                            else if
-                                bl == [
-                                    "left"
-                                    "right"
-                                ]
-                            then
-                                "|"
-                            else if
-                                bl == [
-                                    "left"
-                                    "top"
-                                ]
-                            then
-                                "F"
-                            else if
-                                bl == [
-                                    "left"
-                                    "bottom"
-                                ]
-                            then
-                                "L"
-                            else if
-                                bl == [
-                                    "right"
-                                    "top"
-                                ]
-                            then
-                                "7"
-                            else if
-                                bl == [
-                                    "right"
-                                    "bottom"
-                                ]
-                            then
-                                "J"
-                            else if
-                                bl == [
-                                    "bottom"
-                                    "top"
-                                ]
-                            then
-                                "-"
+                            else if blockedChar |> isSome then
+                                blockedChar |> unwrap
                             else
-                                c
+                                c)
                         else
                             c
                     )
@@ -124,6 +46,55 @@ let
             )
         );
 
+
+    solvePassFromPoint =
+        grid: point:
+        [
+            {
+                x = point.x;
+                y = point.y - 1;
+            }
+            {
+                x = point.x;
+                y = point.y + 1;
+            }
+            {
+                x = point.x + 1;
+                y = point.y;
+            }
+            {
+                x = point.x - 1;
+                y = point.y;
+            }
+        ]
+        |> map (p:
+            if yx grid p.y p.x |> isSomeAnd (e: e == ".") then
+                let
+                    av = availables grid p.y p.x;
+                    bl = blocked grid p.y p.x;
+                    availableChar = 
+                        if av |> len |> eq 2 then
+                            availableToChar av
+                        else
+                            None;
+                    blockedChar = blockedToChar bl;
+                in
+                (if availableChar |> isSome then availableChar else blockedChar)
+                |> Option.map (ch: { inherit ch; point = p; })
+            else
+                None
+        );
+
+    recSolvePoint = grid: point:
+        let  
+            changes = solvePassFromPoint grid point |> filterMap (x: x);
+            newGrid = changes |> fold grid (acc: diff: setYx acc diff.point.y diff.point.x diff.ch);
+        in 
+            if changes == [ ] then
+                grid
+            else
+                changes |> fold newGrid (acc: diff: recSolvePoint acc diff.point);
+        
     yx =
         grid: y: x:
         grid |> get y |> andThen (e: e |> get x);
@@ -193,6 +164,7 @@ let
             "." = 0;
         }
         .${ch};
+
     gridToScore =
         grid:
         grid
@@ -226,52 +198,25 @@ let
         ]
         |> filter (e: bl |> contains e |> not);
 
-    availableToChar =
-        av:
-        if
-            av == [
-                "left"
-                "right"
-            ]
-        then
-            "-"
-        else if
-            av == [
-                "left"
-                "top"
-            ]
-        then
-            "J"
-        else if
-            av == [
-                "left"
-                "bottom"
-            ]
-        then
-            "7"
-        else if
-            av == [
-                "right"
-                "top"
-            ]
-        then
-            "L"
-        else if
-            av == [
-                "right"
-                "bottom"
-            ]
-        then
-            "F"
-        else if
-            av == [
-                "top"
-                "bottom"
-            ]
-        then
-            "|"
-        else
-            "X";
+    availableToChar = list: availableToCharMap |> get (list |> join ",");
+    availableToCharMap = {
+        ${[ "left" "right" ] |> join ","} = "-";
+        ${[ "left" "top" ]|> join ","} = "J";
+        ${[ "left" "bottom" ]|> join ","} = "7";
+        ${[ "right" "top" ]|> join ","} = "L";
+        ${[ "right" "bottom" ]|> join ","} = "F";
+        ${[ "top" "bottom" ]|> join ","} = "|";
+    };
+
+    blockedToChar = list: blockedToCharMap |> get (list |> join ",");
+    blockedToCharMap = {
+        ${[ "bottom" "top" ] |> join ","} = "-";
+        ${[ "right" "bottom" ]|> join ","} = "J";
+        ${[ "right" "top" ]|> join ","} = "7";
+        ${[ "left" "bottom" ]|> join ","} = "L";
+        ${[ "left" "top" ]|> join ","} = "F";
+        ${[ "left" "right" ]|> join ","} = "|";
+    };
 
     setYx =
         grid: y: x: c:
@@ -396,7 +341,7 @@ let
                 tries
                 |> combinations 2
                 |> filter (comb: comb |> isSuperset mustBe)
-                |> map availableToChar;
+                |> map (availableToChar * unwrap);
         };
 
     betterChoice =
@@ -408,12 +353,15 @@ let
         choiceCount < bestCount
         || (choiceCount == bestCount && choice.constrainedness > best.constrainedness);
 
+    remainingDots = grid: grid |> map (l: l |> fold 0 (acc: c:  acc + (c == "." |> fromBool))) |> sum;
+
     recSolveGuess =
-        grid:
+        grid: depth:
         let
             choices =
                 grid
                 |> enumerate
+                |> (x: if depth |> rem 10 |> eq 0 then "At depth: ${toString depth}, remaining ${remainingDots grid |> toString }" |> dbg |> chars |> filter (x: false) |> extend x else x)
                 |> flatMap (
                     unpack (
                         y: line:
@@ -436,15 +384,15 @@ let
                 None
             else
                 best.candidates
-                |> map (ch: recSolve (setYx grid point.y point.x ch))
+                |> map (ch: recSolvePoint (setYx grid point.y point.x ch) point)
                 |> filter (grid: isSingleLoop grid point)
-                |> map (grid: recSolveGuess (grid |> dbgGrid))
+                |> map (grid: recSolveGuess (grid) (depth + 1))
                 |> find (e: e |> isSome)
                 |> flatten
                 |> Option.andThen (grid: if isSingleLoop grid point then Some grid else None);
 
     part2 =
-        (recSolveGuess (recSolve grid))
+        (recSolveGuess (recSolve grid) 0)
         |> unwrap
         |> map (e: e |> dbg)
         |> gridToScore;
