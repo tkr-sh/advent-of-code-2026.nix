@@ -137,7 +137,7 @@
                             program = "${
                                 pkgs.writeShellApplication {
                                     name = "submit";
-                                    runtimeInputs = [ pkgs.aoc-cli ];
+                                    # runtimeInputs = [ pkgs.aoc-cli ];
                                     text = ''
                                         if output="$(aoc submit ${toString part} ${lib.escapeShellArg (toString answer)} --width 1000 ${genFlags day} 2>&1)"; then
                                             printf '%s\n' "$output"
