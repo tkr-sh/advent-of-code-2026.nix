@@ -176,7 +176,7 @@ let
     recSolve =
         grid:
         let
-            newGrid = solvePass grid |> dbg;
+            newGrid = solvePass grid;
         in
         if grid == newGrid then newGrid else recSolve newGrid;
 
@@ -277,19 +277,139 @@ let
         grid: y: x: c:
         grid |> set y (grid |> -get y |> set x c);
 
-    dbgGrid =
-        grid:
-        grid
-        |> dbg
-        |> map (dbg)
-        |> take (grid |> len);
+    dbgGrid = grid: grid |> map (dbg) |> take (grid |> len);
+
+    connections =
+        ch:
+        if ch == "|" then
+            [
+                "top"
+                "bottom"
+            ]
+        else if ch == "-" then
+            [
+                "left"
+                "right"
+            ]
+        else if ch == "F" then
+            [
+                "right"
+                "bottom"
+            ]
+        else if ch == "7" then
+            [
+                "left"
+                "bottom"
+            ]
+        else if ch == "L" then
+            [
+                "right"
+                "top"
+            ]
+        else if ch == "J" then
+            [
+                "left"
+                "top"
+            ]
+        else
+            [ ];
+
+    move =
+        dir: p:
+        if dir == "left" then
+            {
+                inherit (p) y;
+                x = p.x - 1;
+            }
+        else if dir == "right" then
+            {
+                inherit (p) y;
+                x = p.x + 1;
+            }
+        else if dir == "top" then
+            {
+                inherit (p) x;
+                y = p.y - 1;
+            }
+        else
+            {
+                inherit (p) x;
+                y = p.y + 1;
+            };
+
+    reverseDirection =
+        dir:
+        {
+            "right" = "left";
+            "left" = "right";
+            "top" = "bottom";
+            "bottom" = "top";
+        }
+        .${dir};
+
+    lenRailCells =
+        (grid |> len) * (grid |> first |> len) - (grid |> map (e: e |> filter (c: c == "#") |> len) |> sum);
+
+    isSingleLoop =
+        grid: point:
+        let
+            start =
+                grid
+                |> enumerate
+                |> findMap (
+                    unpack (
+                        y: line:
+                        line
+                        |> enumerate
+                        |> findMap (
+                            unpack (
+                                x: c:
+                                if c == "#" || c == "." then
+                                    None
+                                else
+                                    Some {
+                                        inherit x y;
+                                    }
+                            )
+                        )
+                    )
+                )
+                |> unwrap;
+        in
+        recIsSingleLoop grid [ ] point (connections (yx grid point.y point.x |> unwrap) |> first);
+
+    recIsSingleLoop =
+        grid: seen: point: fromDir:
+        let
+            c = yx grid point.y point.x;
+        in
+        if c |> isNone then
+            # ttechnically not a full loop but makes us win time
+            false
+        else
+            let
+                someC = c |> unwrap;
+            in
+            if someC == "." then
+                true
+            # ttechnically not a full loop but makes us win time
+            else if someC == "#" then
+                false
+            else if seen |> contains point then
+                seen |> len |> eq lenRailCells
+            else
+                let
+                    newDirection = (connections (someC) |> -find (ch: ch != fromDir));
+                in
+                recIsSingleLoop grid (seen |> push point) (move newDirection point) (
+                    newDirection |> reverseDirection
+                );
 
     recSolveGuess =
         grid:
         let
             maybePoint =
                 grid
-                |> dbgGrid
                 |> enumerate
                 |> findMap (
                     unpack (
@@ -314,7 +434,7 @@ let
         else
             let
                 point = maybePoint |> unwrap;
-                tries = possibleSolutions grid (point.y) (point.x) |> dbg;
+                tries = possibleSolutions grid (point.y) (point.x);
                 mustBe = availables grid (point.y) (point.x);
             in
             if (tries |> len |> lt 2) && (mustBe |> len |> lt 3) then
@@ -323,9 +443,12 @@ let
                 tries
                 |> combinations 2
                 |> filter (comb: comb |> isSuperset mustBe)
-                |> map (lst: recSolveGuess (setYx grid point.y point.x (availableToChar lst)))
+                |> map (lst: recSolve (setYx grid point.y point.x (availableToChar lst)))
+                |> filter (grid: isSingleLoop (grid) (point))
+                |> map (grid: recSolveGuess (grid |> dbgGrid))
                 |> find (e: e |> isSome)
-                |> flatten;
+                |> flatten
+                |> Option.andThen (grid: isSingleLoop grid point);
 
     part2 =
         (recSolveGuess (recSolve grid))
