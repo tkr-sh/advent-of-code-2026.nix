@@ -351,35 +351,11 @@ let
         (grid |> len) * (grid |> first |> len) - (grid |> map (e: e |> filter (c: c == "#") |> len) |> sum);
 
     isSingleLoop =
-        grid: point:
-        let
-            start =
-                grid
-                |> enumerate
-                |> findMap (
-                    unpack (
-                        y: line:
-                        line
-                        |> enumerate
-                        |> findMap (
-                            unpack (
-                                x: c:
-                                if c == "#" || c == "." then
-                                    None
-                                else
-                                    Some {
-                                        inherit x y;
-                                    }
-                            )
-                        )
-                    )
-                )
-                |> unwrap;
-        in
-        recIsSingleLoop grid [ ] point (connections (yx grid point.y point.x |> unwrap) |> first);
+        grid: start:
+        recIsSingleLoop grid start start (connections (yx grid start.y start.x |> unwrap) |> first) 0;
 
     recIsSingleLoop =
-        grid: seen: point: fromDir:
+        grid: start: point: fromDir: steps:
         let
             c = yx grid point.y point.x;
         in
@@ -389,66 +365,83 @@ let
         else
             let
                 someC = c |> unwrap;
+                tileConnections = connections someC;
             in
             if someC == "." then
                 true
             # ttechnically not a full loop but makes us win time
             else if someC == "#" then
                 false
-            else if seen |> contains point then
-                seen |> len |> eq lenRailCells
+            else if tileConnections |> contains fromDir |> not then
+                false
+            else if point == start && steps > 0 then
+                steps == lenRailCells
             else
                 let
-                    newDirection = (connections (someC) |> -find (ch: ch != fromDir));
+                    newDirection = tileConnections |> -find (ch: ch != fromDir);
                 in
-                recIsSingleLoop grid (seen |> push point) (move newDirection point) (
-                    newDirection |> reverseDirection
-                );
+                recIsSingleLoop grid start (move newDirection point) (newDirection |> reverseDirection) (steps + 1);
+
+    choiceAt =
+        grid: y: x:
+        let
+            point = { inherit x y; };
+            tries = possibleSolutions grid y x;
+            mustBe = availables grid y x;
+        in
+        {
+            inherit point;
+            constrainedness = (4 - (tries |> len)) + (mustBe |> len);
+            candidates =
+                tries
+                |> combinations 2
+                |> filter (comb: comb |> isSuperset mustBe)
+                |> map availableToChar;
+        };
+
+    betterChoice =
+        choice: best:
+        let
+            choiceCount = choice.candidates |> len;
+            bestCount = best.candidates |> len;
+        in
+        choiceCount < bestCount
+        || (choiceCount == bestCount && choice.constrainedness > best.constrainedness);
 
     recSolveGuess =
         grid:
         let
-            maybePoint =
+            choices =
                 grid
                 |> enumerate
-                |> findMap (
+                |> flatMap (
                     unpack (
                         y: line:
-                        let
-                            xch = line |> enumerate |> find (unpack (x: ch: ch == "."));
-                        in
-                        if xch |> isSome then
-                            Some {
-                                x = xch |> unwrap |> first;
-                                y = y;
-                            }
-                        else
-                            None
-
+                        line
+                        |> enumerate
+                        |> filter (unpack (x: ch: ch == "."))
+                        |> map (unpack (x: ch: choiceAt grid y x))
                     )
                 );
-
         in
-        if maybePoint |> isNone then
+        if choices == [ ] then
             Some grid
         else
             let
-                point = maybePoint |> unwrap;
-                tries = possibleSolutions grid (point.y) (point.x);
-                mustBe = availables grid (point.y) (point.x);
+                best =
+                    choices |> fold (choices |> first) (acc: choice: if betterChoice choice acc then choice else acc);
+                point = best.point;
             in
-            if (tries |> len |> lt 2) && (mustBe |> len |> lt 3) then
+            if best.candidates == [ ] then
                 None
             else
-                tries
-                |> combinations 2
-                |> filter (comb: comb |> isSuperset mustBe)
-                |> map (lst: recSolve (setYx grid point.y point.x (availableToChar lst)))
-                |> filter (grid: isSingleLoop (grid) (point))
+                best.candidates
+                |> map (ch: recSolve (setYx grid point.y point.x ch))
+                |> filter (grid: isSingleLoop grid point)
                 |> map (grid: recSolveGuess (grid |> dbgGrid))
                 |> find (e: e |> isSome)
                 |> flatten
-                |> Option.andThen (grid: isSingleLoop grid point);
+                |> Option.andThen (grid: if isSingleLoop grid point then Some grid else None);
 
     part2 =
         (recSolveGuess (recSolve grid))
@@ -456,6 +449,7 @@ let
         |> map (e: e |> dbg)
         |> gridToScore;
     # part2 = (recSolveGuess (recSolve grid)) |> unwrap |> map (e: e |> dbg);
+
 in
 {
     inherit part1 part2;
