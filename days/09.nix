@@ -94,6 +94,87 @@ let
                 grid
             else
                 changes |> fold newGrid (acc: diff: recSolvePoint acc diff.point);
+
+    traceEnd =
+        grid: start: dir:
+        successors
+            (Some {
+                point = move dir start;
+                from = reverseDirection dir;
+            })
+            (
+                s:
+                let
+                    conns = yx grid s.point.y s.point.x |> unwrapOr "#" |> connections;
+                in
+                if conns |> contains s.from then
+                    let
+                        out = conns |> -find (d: d != s.from);
+                    in
+                    Some {
+                        point = move out s.point;
+                        from = reverseDirection out;
+                    }
+                else
+                    None
+            )
+        |> last
+        |> (s: if yx grid s.point.y s.point.x |> isSomeAnd (e: e == ".") then Some s.point else None);
+
+    loopBlocked =
+        grid: y: x:
+        let
+            av = availables grid y x;
+            point = { inherit x y; };
+        in
+        if av |> len |> eq 1 then
+            let
+                end = traceEnd grid point (av |> first);
+            in
+            ["left" "right" "bottom" "top"] |> filter (d: end |> isSomeAnd (x: x == move d point))
+        else
+            [ ];
+    loopPass =
+        grid:
+        grid
+        |> enumerate
+        |> flatMap (
+            unpack (
+                y: line:
+                line
+                |> enumerate
+                |> filter (unpack (x: ch: ch == "."))
+                |> filterMap (
+                    unpack (
+                        x: _:
+                        let
+                            point = { inherit x y; };
+                            extra = loopBlocked grid y x |> dbg;
+                            bl = blocked grid y x ++ extra;
+                        in
+                        if extra |> isEmpty then
+                            None
+                        else
+                            ["left" "right" "bottom" "top"]
+                            |> filter (d: bl |> contains d)
+                            |> blockedToChar
+                            |> Option.map (ch: { inherit ch point; })
+                    )
+                )
+            )
+        );
+
+    recSolveLoop =
+        grid:
+        let
+            changes = loopPass grid;
+            newGrid = changes |> fold grid (acc: diff: setYx acc diff.point.y diff.point.x diff.ch);
+        in
+        if changes |> isEmpty then
+            grid
+        else
+            recSolveLoop (changes |> fold newGrid (acc: diff: recSolvePoint acc diff.point));
+
         
     yx =
         grid: y: x:
@@ -297,35 +378,81 @@ let
 
     isSingleLoop =
         grid: start:
-        recIsSingleLoop grid start start (connections (yx grid start.y start.x |> unwrap) |> first) 0;
-
-    recIsSingleLoop =
-        grid: start: point: fromDir: steps:
         let
-            c = yx grid point.y point.x;
-        in
-        if c |> isNone then
-            # ttechnically not a full loop but makes us win time
-            false
-        else
-            let
-                someC = c |> unwrap;
-                tileConnections = connections someC;
-            in
-            if someC == "." then
-                true
-            # ttechnically not a full loop but makes us win time
-            else if someC == "#" then
-                false
-            else if tileConnections |> contains fromDir |> not then
-                false
-            else if point == start && steps > 0 then
-                steps == lenRailCells
-            else
+            classify =
+                s:
                 let
-                    newDirection = tileConnections |> -find (ch: ch != fromDir);
+                    c = yx grid s.point.y s.point.x;
                 in
-                recIsSingleLoop grid start (move newDirection point) (newDirection |> reverseDirection) (steps + 1);
+                if c |> isNone then
+                    Some false
+                else
+                    let
+                        someC = c |> unwrap;
+                        tileConnections = connections someC;
+                    in
+                    if someC == "." then
+                        Some true
+                    else if someC == "#" then
+                        Some false
+                    else if tileConnections |> contains s.fromDir |> not then
+                        Some false
+                    else if s.point == start && s.steps > 0 then
+                        Some (s.steps == lenRailCells)
+                    else
+                        None;
+            states =
+                successors
+                    (Some {
+                        point = start;
+                        fromDir = connections (yx grid start.y start.x |> unwrap) |> first;
+                        steps = 0;
+                    })
+                    (
+                        s:
+                        if classify s |> isSome then
+                            None
+                        else
+                            let
+                                tileConnections = yx grid s.point.y s.point.x |> unwrap |> connections;
+                                newDirection = tileConnections |> -find (ch: ch != s.fromDir);
+                            in
+                            Some {
+                                point = move newDirection s.point;
+                                fromDir = newDirection |> reverseDirection;
+                                steps = s.steps + 1;
+                            }
+                    );
+        in
+        classify (last states) |> unwrap;
+
+    # recIsSingleLoop =
+    #     grid: start: point: fromDir: steps:
+    #     let
+    #         c = yx grid point.y point.x ;
+    #     in
+    #     if (steps |> gt (-1)) && (c |> isNone) then
+    #         # ttechnically not a full loop but makes us win time
+    #         false |> dbg
+    #     else
+    #         let
+    #             someC = c |> unwrap;
+    #             tileConnections = connections someC;
+    #         in
+    #         if someC == "." then
+    #             true|> dbg
+    #         # ttechnically not a full loop but makes us win time
+    #         else if someC == "#" then
+    #             false|> dbg
+    #         else if tileConnections |> contains fromDir |> not then
+    #             false |> dbg
+    #         else if point == start && (steps) > 0 then
+    #             steps == lenRailCells |> dbg
+    #         else
+    #             let
+    #                 newDirection = tileConnections |> -find (ch: ch != fromDir);
+    #             in
+    #             recIsSingleLoop grid start (move newDirection point) (newDirection |> reverseDirection) (steps + 1);
 
     choiceAt =
         grid: y: x:
@@ -361,7 +488,7 @@ let
             choices =
                 grid
                 |> enumerate
-                |> (x: if depth |> rem 10 |> eq 0 then "At depth: ${toString depth}, remaining ${remainingDots grid |> toString }" |> dbg |> chars |> filter (x: false) |> extend x else x)
+                # |> (x: if depth |> rem 10 |> eq 0 then "At depth: ${toString depth}, remaining ${remainingDots grid |> toString }" |> dbg |> chars |> filter (x: false) |> extend x else x)
                 |> flatMap (
                     unpack (
                         y: line:
@@ -372,7 +499,7 @@ let
                     )
                 );
         in
-        if choices == [ ] then
+        if choices |> isEmpty then
             Some grid
         else
             let
@@ -384,10 +511,11 @@ let
                 None
             else
                 best.candidates
-                |> map (ch: recSolvePoint (setYx grid point.y point.x ch) point)
+                |> map (ch: recSolvePoint (setYx grid point.y point.x ch) point |> recSolveLoop)
+                |>  dbg
                 |> filter (grid: isSingleLoop grid point)
                 |> map (grid: recSolveGuess (grid) (depth + 1))
-                |> find (e: e |> isSome)
+                |> find (isSome)
                 |> flatten
                 |> Option.andThen (grid: if isSingleLoop grid point then Some grid else None);
 
