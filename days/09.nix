@@ -138,11 +138,9 @@ let
         ++ (
             if yx grid y (x + 1) |> isSomeAnd (e: e == "-" || e == "J" || e == "7") then [ "right" ] else [ ]
         )
+        ++ (if yx grid (y - 1) x |> isSomeAnd (e: e == "|" || e == "7" || e == "F") then [ "top" ] else [ ])
         ++ (
             if yx grid (y + 1) x |> isSomeAnd (e: e == "|" || e == "J" || e == "L") then [ "bottom" ] else [ ]
-        )
-        ++ (
-            if yx grid (y - 1) x |> isSomeAnd (e: e == "|" || e == "7" || e == "F") then [ "top" ] else [ ]
         );
 
     blocked =
@@ -178,16 +176,42 @@ let
     recSolve =
         grid:
         let
-            newGrid = solvePass grid;
+            newGrid = solvePass grid |> dbg;
         in
         if grid == newGrid then newGrid else recSolve newGrid;
 
-    part1 =
-        (recSolve grid)
-        |> map (e: e |> concat |> dbg)
-        |> join "
-"
-        |> dbg;
+    charToScore =
+        ch:
+        {
+            "|" = 2;
+            "-" = 3;
+            "F" = 5;
+            "7" = 7;
+            "L" = 11;
+            "J" = 13;
+            "#" = 0;
+            "." = 0;
+        }
+        .${ch};
+    gridToScore =
+        grid:
+        grid
+        |> enumerate
+        |> map (
+            unpack (
+                y: line:
+                line
+                |> enumerate
+                |> map (unpack (x: c: (charToScore c) * (1 + (x * 1000) + y)))
+                |> sum
+            )
+        )
+        |> sum;
+
+    part1 = (recSolve grid) |> gridToScore;
+    # part1 = (recSolve grid) |> map (e: e |> concat |> dbg);
+    # part1 = availables (recSolve grid) 6 9;
+    # |> dbg;
     part2 = input;
 in
 {
